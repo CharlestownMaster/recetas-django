@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if recipe %}{{ recipe.title }} · {% endif %}Family Recipe</title>
+    <link rel="stylesheet" href="{% static 'recetas/styles.css' %}" />
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="container">
+        <header class="topbar">
+            <h1 class="brand">
+                {% if recipe %}{{ recipe.title }}{% else %}Recipe Not Found{% endif %}
+            </h1>
+
+            <div class="auth-controls">
+                {% if request.session.api_access_token %}
+                    <span class="meta">
+                        {{ request.session.api_username|default:request.session.api_user_email }}
+                    </span>
+                    <form method="post" action="{% url 'recetas:logout' %}" class="row-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn">Log Out</button>
+                    </form>
+                {% else %}
+                    <a class="btn btn-primary" href="{% url 'recetas:login' %}?next={{ request.path }}">Log In</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="action-bar">
+            <nav class="nav-links">
+                <a class="btn" href="{% url 'recetas:recipe_list' %}">&larr; List</a>
+
+                {% if recipe and request.session.api_access_token %}
+                    <a class="btn" href="{% url 'recetas:recipe_modify' recipe_id=recipe.id %}">Modify Recipe</a>
+                    <form
+                        method="post"
+                        action="{% url 'recetas:recipe_delete' recipe.id %}"
+                        class="row-inline"
+                        onsubmit="return confirm('¿Delete Recipe?');"
+                    >
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">Delete Recipe</button>
+                    </form>
+                {% endif %}
+            </nav>
+        </div>
+
+        {% if error_message %}
+            <div class="alert alert-error"><strong>Error:</strong> {{ error_message }}</div>
+        {% endif %}
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        {% if recipe %}
+            <div class="card">
+                <div class="meta">
+                    {% if recipe.prep_time %}{{ recipe.prep_time }} min{% endif %}
+                    {% if recipe.prep_time and recipe.servings %} · {% endif %}
+                    {% if recipe.servings %}{{ recipe.servings }} portions{% endif %}
+                </div>
+
+                {% if recipe.description %}
+                    <p style="margin: 12px 0 0;">{{ recipe.description }}</p>
+                {% endif %}
+
+                {% if recipe.categories %}
+                    <div class="chip-group" style="margin-top: 14px;">
+                        {% for cat in recipe.categories %}
+                            <span class="badge">{{ cat.name }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if recipe.ingredients %}
+                <div class="card">
+                    <h2>Ingredients</h2>
+                    <ul style="margin: 0; padding-left: 20px;">
+                        {% for ing in recipe.ingredients %}
+                            <li style="margin-bottom: 6px;">
+                                <strong>{{ ing.ingredient_name }}</strong>
+                                {% if ing.quantity %} — {{ ing.quantity }}{% endif %}
+                                {% if ing.unit_name %} {{ ing.unit_name }}{% endif %}
+                                {% if ing.notes %}<span class="meta"> ({{ ing.notes }})</span>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {% if recipe.instructions %}
+                <div class="card">
+                    <h2>Preparation</h2>
+                    <p style="margin: 0; white-space: pre-line;">{{ recipe.instructions }}</p>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="card">
+                <p style="margin: 0;">The selected recipe could not be loaded</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

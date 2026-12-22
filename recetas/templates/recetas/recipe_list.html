@@ -1,0 +1,131 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Family recipes for picky eaters{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'recetas/styles.css' %}" />
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="container">
+        <header class="topbar">
+            <h1 class="brand">Family Recipes</h1>
+
+            <div class="auth-controls">
+                {% if request.session.api_access_token %}
+                    <span class="meta">
+                        {{ request.session.api_username|default:request.session.api_user_email }}
+                    </span>
+                    <form method="post" action="{% url 'recetas:logout' %}" class="row-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn">Log Out</button>
+                    </form>
+                {% else %}
+                    <a class="btn btn-primary" href="{% url 'recetas:login' %}?next={{ request.path }}">Log In</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="action-bar">
+            <nav class="nav-links">
+                <a class="btn" href="{% url 'recetas:recipe_ingredient_search' %}">Search by Ingredient</a>
+                {% if request.session.api_access_token %}
+                    <a class="btn btn-primary" href="{% url 'recetas:recipe_create' %}">+ New Recipe</a>
+                {% endif %}
+            </nav>
+        </div>
+
+        {% if error_message %}
+            <div class="alert alert-error"><strong>Error:</strong> {{ error_message }}</div>
+        {% endif %}
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        {% if request.session.api_access_token %}
+            <div class="card">
+                <form method="post" action="{% url 'recetas:recipe_import_excel' %}" enctype="multipart/form-data" class="row-inline">
+                    {% csrf_token %}
+                    <label for="id_excel_file"><strong>Import recipes from an Excel file (.xlsx):</strong></label>
+                    <input type="file" id="id_excel_file" name="excel_file" accept=".xlsx" required style="width: auto;" />
+                    <button type="submit" class="btn">Import Excel file</button>
+                </form>
+            </div>
+        {% endif %}
+
+        
+        <div class="card">
+            <form method="get">
+                <p>
+                    <label for="id_q"><strong>Natural Search (title, description, categories or ingredients):</strong></label>
+                    <input
+                        type="text"
+                        id="id_q"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="ej: milanesas napolitanas con tomate"
+                    />
+                </p>
+
+                <fieldset style="border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                    <legend><strong>Filter by Categories</strong></legend>
+                    <div class="chip-group">
+                        {% for cat in categories %}
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="category_id"
+                                    value="{{ cat.id }}"
+                                    {% if cat.id in selected_category_ids %}checked{% endif %}
+                                />
+                                {{ cat.name }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <div class="row-inline">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a class="btn" href="{% url 'recetas:recipe_list' %}">Clear</a>
+                </div>
+            </form>
+        </div>
+
+        {% if recipes %}
+            <ul class="recipe-list">
+                {% for recipe in recipes %}
+                    <li class="recipe-item">
+                        <a class="recipe-title" href="{% url 'recetas:recipe_detail' recipe.id %}">
+                            {{ recipe.title }}
+                        </a>
+                        <div class="meta">
+                            {% if recipe.prep_time %}{{ recipe.prep_time }} min{% endif %}
+                            {% if recipe.prep_time and recipe.servings %} · {% endif %}
+                            {% if recipe.servings %}{{ recipe.servings }} portions{% endif %}
+                        </div>
+                        {% if recipe.description %}
+                            <p style="margin: 8px 0 0;">{{ recipe.description }}</p>
+                        {% endif %}
+                        {% if recipe.categories %}
+                            <div class="chip-group" style="margin-top: 10px;">
+                                {% for cat in recipe.categories %}
+                                    <span class="badge">{{ cat.name }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="card">
+                <p style="margin: 0;">No recipes to display with this filter</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

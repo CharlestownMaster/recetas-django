@@ -1,0 +1,177 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modify Recipe</title>
+    <link rel="stylesheet" href="{% static 'recetas/styles.css' %}" />
+</head>
+<body>
+    <div class="container">
+        <header class="topbar">
+            <h1 class="brand">Modify Recipe</h1>
+
+            <div class="auth-controls">
+                {% if request.session.api_access_token %}
+                    <span class="meta">
+                        {{ request.session.api_username|default:request.session.api_user_email }}
+                    </span>
+                    <form method="post" action="{% url 'recetas:logout' %}" class="row-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn">Log Out</button>
+                    </form>
+                {% else %}
+                    <a class="btn btn-primary" href="{% url 'recetas:login' %}?next={{ request.path }}">Log In</a>
+                {% endif %}
+            </div>
+        </header>
+        <div class="action-bar">
+            <nav class="nav-links">
+                <a class="btn" href="{% url 'recetas:recipe_list' %}">&larr; Back to List</a>
+                <a class="btn" href="{% url 'recetas:recipe_detail' recipe_id=recipe_id %}">See Details</a>
+            </nav>
+        </div>
+        {% if error_message %}
+            <div class="alert alert-error"><strong>Error:</strong> {{ error_message }}</div>
+        {% endif %}
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="card">
+                <p>
+                    <label for="id_title"><strong>Title *:</strong></label>
+                    <input type="text" id="id_title" name="title" value="{{ form_data.title }}" required />
+                </p>
+
+                <p>
+                    <label for="id_description"><strong>Description:</strong></label>
+                    <textarea id="id_description" name="description" rows="2">{{ form_data.description }}</textarea>
+                </p>
+
+                <div class="row-inline" style="gap: 16px;">
+                    <div style="flex: 1; min-width: 180px;">
+                        <label for="id_prep_time"><strong>Preparation Time (min):</strong></label>
+                        <input type="number" id="id_prep_time" name="prep_time" min="1" value="{{ form_data.prep_time }}" />
+                    </div>
+                    <div style="flex: 1; min-width: 180px;">
+                        <label for="id_servings"><strong>Portions:</strong></label>
+                        <input type="number" id="id_servings" name="servings" min="1" value="{{ form_data.servings }}" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <fieldset style="border: 0; padding: 0; margin: 0;">
+                    <legend><strong>Categories</strong></legend>
+                    <div class="chip-group">
+                        {% for cat in categories %}
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="category_ids"
+                                    value="{{ cat.id }}"
+                                    {% if cat.id in form_data.category_ids %}checked{% endif %}
+                                />
+                                {{ cat.name }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-top: 0;">Ingredients</h2>
+                <div id="ingredients-container">
+                    {% if form_data.ingredients %}
+                        {% for ing in form_data.ingredients %}
+                            <div class="ingredient-row">
+                                <input type="text" name="ingredient_name" placeholder="Ingredient Name" value="{{ ing.name }}" />
+                                <input type="number" step="any" name="ingredient_quantity" placeholder="Quantity" value="{{ ing.quantity }}" />
+                                <select name="ingredient_unit_id">
+                                    <option value="">No Unit</option>
+                                    {% for u in units %}
+                                        <option value="{{ u.id }}" {% if ing.unit_id == u.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ u.abbreviation }} ({{ u.unit_type }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <input type="text" name="ingredient_notes" placeholder="Notas (Opcional)" value="{{ ing.notes|default:'' }}" />
+                                <button type="button" class="btn btn-danger" onclick="removeRow(this)">Remove</button>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="ingredient-row">
+                            <input type="text" name="ingredient_name" placeholder="Ingredient Name" />
+                            <input type="number" step="any" name="ingredient_quantity" placeholder="Quantity" />
+                            <select name="ingredient_unit_id">
+                                <option value="">No Unit</option>
+                                {% for u in units %}
+                                    <option value="{{ u.id }}">
+                                        {{ u.abbreviation }} ({{ u.unit_type }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="ingredient_notes" placeholder="Notes (Optional)" />
+                            <button type="button" class="btn btn-danger" onclick="removeRow(this)">Remove</button>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <p style="margin-bottom: 0;">
+                    <button type="button" class="btn" onclick="addRow()">+ Add Ingredient</button>
+                </p>
+            </div>
+
+            <div class="card">
+                <p style="margin-top: 0;">
+                    <label for="id_instructions"><strong>Instructions *:</strong></label>
+                    <textarea id="id_instructions" name="instructions" rows="6" required>{{ form_data.instructions }}</textarea>
+                </p>
+
+                <div class="row-inline">
+                    <button type="submit" class="btn btn-primary">Save Recipe</button>
+                    <a class="btn" href="{% url 'recetas:recipe_detail' recipe_id=recipe_id %}">Cancel</a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <template id="empty-ingredient-template">
+        <div class="ingredient-row">
+            <input type="text" name="ingredient_name" placeholder="Ingredient Name (ej: tomate)" />
+            <input type="number" step="any" name="ingredient_quantity" placeholder="Quantity" />
+            <select name="ingredient_unit_id">
+                <option value="">No Unit</option>
+                {% for u in units %}
+                    <option value="{{ u.id }}">{{ u.abbreviation }} ({{ u.unit_type }})</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="ingredient_notes" placeholder="Notes (optional)" />
+            <button type="button" class="btn btn-danger" onclick="removeRow(this)">Remove</button>
+        </div>
+    </template>
+
+    <script>
+        function addRow() {
+            const container = document.getElementById("ingredients-container");
+            const tpl = document.getElementById("empty-ingredient-template");
+            container.appendChild(tpl.content.cloneNode(true));
+        }
+
+        function removeRow(btn) {
+            const rows = document.querySelectorAll("#ingredients-container .ingredient-row");
+            if (rows.length > 1) {
+                btn.parentElement.remove();
+            }
+        }
+    </script>
+</body>
+</html>

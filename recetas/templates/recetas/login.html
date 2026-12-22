@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log In</title>
+    <link rel="stylesheet" href="{% static 'recetas/styles.css' %}" />
+</head>
+<body>
+    <div class="container" style="max-width: 460px;">
+        <header class="topbar">
+            <h1 class="brand">Log In</h1>
+            <nav class="nav-links">
+                <a class="btn" href="{% url 'recetas:recipe_list' %}">&larr; List</a>
+            </nav>
+        </header>
+
+        {% if error_message %}
+            <div class="alert alert-error"><strong>Error:</strong> {{ error_message }}</div>
+        {% endif %}
+
+        <div class="card">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}" />
+
+                <p>
+                    <label for="id_email"><strong>Email:</strong></label>
+                    <input
+                        type="text"
+                        id="id_email"
+                        name="email"
+                        value="{{ email_value }}"
+                        autocomplete="email"
+                        required
+                    />
+                </p>
+
+                <p>
+                    <label for="id_password"><strong>Password:</strong></label>
+                    <input
+                        type="password"
+                        id="id_password"
+                        name="password_in"
+                        autocomplete="current-password"
+                        required
+                    />
+                </p>
+
+                <div class="row-inline">
+                    <button type="submit" class="btn btn-primary">Enter</button>
+                    <a class="btn" href="{% url 'recetas:recipe_list' %}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
