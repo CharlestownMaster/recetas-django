@@ -24,7 +24,15 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 
-ALLOWED_HOSTS = []
+# Hosts permitidos: ALLOWED_HOSTS (separados por coma) + el dominio que asigna Railway
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
+RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN")
+if RAILWAY_PUBLIC_DOMAIN:
+    # healthcheck.railway.app es el host que usa Railway para el healthcheck
+    ALLOWED_HOSTS += [RAILWAY_PUBLIC_DOMAIN, "healthcheck.railway.app"]
+CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS]
+# Railway termina HTTPS en su proxy
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 #AGREGO LA URL DE LA API ACA PARA NO HACER HARDCODING
 FASTAPI_BASE_URL = os.getenv("FASTAPI_BASE_URL")
