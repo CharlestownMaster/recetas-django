@@ -97,7 +97,7 @@ class RecetasAPI:
     
     
     def recipe_detail(self, recipe_id: int) -> dict | None:
-        url = f"{self.base_url}/recipes/{recipe_id}/"
+        url = f"{self.base_url}/recipes/{recipe_id}"
         try:
             resp = self.session.get(url, timeout=self.timeout)
             if resp.status_code == 404:
@@ -119,7 +119,7 @@ class RecetasAPI:
             raise APIClientError(f"Error at creating recipe: {exc}") from exc
 
     def modify_recipe(self, recipe_id, body_data: dict) -> dict | None:
-        url = f"{self.base_url}/recipes/{recipe_id}/"
+        url = f"{self.base_url}/recipes/{recipe_id}"
         try:
             resp = self.session.put(url, json=body_data, timeout=self.timeout)
             self._check_auth(resp)
@@ -130,7 +130,7 @@ class RecetasAPI:
             raise APIClientError(f"Error at modifying recipe: {exc}") from exc
 
     def delete_recipe(self, recipe_id:int):
-        url = f"{self.base_url}/recipes/{recipe_id}/"
+        url = f"{self.base_url}/recipes/{recipe_id}"
         try:
             resp = self.session.delete(url, timeout=self.timeout)
             self._check_auth(resp)
